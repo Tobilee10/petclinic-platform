@@ -1,0 +1,29 @@
+# petclinic-platform: runtime-only image for Spring Boot services (linux/arm64 for Graviton nodes).
+#
+# Input: the Spring Boot jar already exploded with layertools by scripts/build-push-images.sh
+# (dependencies/, spring-boot-loader/, snapshot-dependencies/, application/ in the build context).
+#
+# Why not the app repo's docker/Dockerfile: its builder stage and "RUN true" steps execute
+# binaries inside the target-platform image, which needs QEMU binfmt on non-ARM hosts.
+# This file uses COPY only, so `docker buildx build --platform linux/arm64` never executes
+# arm64 code and works on x86 hosts without emulation. Same layers, same entrypoint.
+# Spec: technical-spec.md#dockerfile-details
+
+FROM eclipse-temurin:17
+
+WORKDIR application
+
+ARG EXPOSED_PORT
+EXPOSE ${EXPOSED_PORT}
+
+ENV SPRING_PROFILES_ACTIVE=docker
+
+COPY dependencies/ ./
+COPY spring-boot-loader/ ./
+COPY snapshot-dependencies/ ./
+COPY application/ ./
+
+# Numeric UID: no RUN step is needed to create a user.
+USER 1000
+
+ENTRYPOINT ["java", "org.springframework.boot.loader.launch.JarLauncher"]
