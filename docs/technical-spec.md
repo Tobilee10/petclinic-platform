@@ -417,7 +417,7 @@ RDS credentials are created by the RDS module with `random_password` (16+ chars,
 ### ClusterSecretStore Configuration
 
 ```yaml
-apiVersion: external-secrets.io/v1beta1
+apiVersion: external-secrets.io/v1
 kind: ClusterSecretStore
 metadata:
   name: aws-secrets-manager
@@ -434,6 +434,8 @@ spec:
 ```
 
 ### ExternalSecret Manifests
+
+> **Layout (implemented):** the manifests above are environment-agnostic bases in `k8s/base/external-secrets/`. Each environment's overlay (`k8s/overlays/{dev,prod}/external-secrets/`) sets the namespace (`petclinic-{env}`) and the `{env}` segment of `remoteRef.key`. The ClusterSecretStore is restricted to `petclinic-dev|prod` namespaces via `conditions.namespaceRegexes`. API version is `external-secrets.io/v1`; `v1beta1` is not served by ESO chart 2.15.0.
 
 **RDS Credentials** (`k8s/base/external-secrets/rds-credentials.yaml`):
 
@@ -588,9 +590,11 @@ The API Gateway also serves an **AngularJS frontend** (static files: AngularJS 1
 ```yaml
 app.kubernetes.io/name: "{service-name}"
 app.kubernetes.io/part-of: petclinic
-app.kubernetes.io/managed-by: Helm
+app.kubernetes.io/managed-by: Helm   # kustomize for resources applied via k8s/overlays/{env}/ (e.g. External Secrets CRs)
 app.kubernetes.io/component: "{server|service|gateway|admin}"
 ```
+
+`managed-by` names the tool that renders and applies the object: `Helm` for the service chart, `kustomize` for overlay-applied resources, `kubectl` for plain manifests applied directly. The value is metadata only; no CI workflow, ArgoCD Application or selector depends on it.
 
 ### Health Probes (All Services)
 
@@ -1203,14 +1207,20 @@ Uses `aws_ecr_repository` with lifecycle policies, scan-on-push, and configurabl
 
 | Input Variable | Type | Description | Default |
 |---------------|------|-------------|---------|
+| `project` | string | Project name | `"petclinic"` |
+| `environment` | string | Environment (dev/prod) | — |
 | `domain_name` | string | Domain name for hosted zone | — |
+| `app_record_name` | string | Subdomain label for the A record (e.g. `petclinic-dev`); null disables it | `null` |
+| `alb_dns_name` | string | ALB DNS name, set after the Ingress creates the ALB | `null` |
+| `alb_zone_id` | string | ALB canonical hosted zone ID (set together with `alb_dns_name`) | `null` |
 | `tags` | map(string) | Additional tags | `{}` |
 
 | Output | Type | Description |
 |--------|------|-------------|
 | `zone_id` | string | Route 53 hosted zone ID |
-| `name_servers` | list(string) | NS records for delegation |
-| `certificate_arn` | string | ACM certificate ARN |
+| `zone_name_servers` | list(string) | NS records for delegation at the registrar (`name_servers` is an alias) |
+| `certificate_arn` | string | Validated ACM certificate ARN for `*.{domain}` |
+| `app_fqdn` | string | Application FQDN; null until the ALB alias record exists |
 
 ### Module: `secrets`
 

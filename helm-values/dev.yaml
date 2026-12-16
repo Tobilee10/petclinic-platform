@@ -1,0 +1,12 @@
+# dev environment overrides (PETPLAT-109). Applied after the per-service file.
+environment: dev
+image:
+  registry: REPLACE_ME_ECR_REGISTRY
+  repositoryPrefix: petclinic-dev
+database:
+  datasourceUrl: "jdbc:mysql://petclinic-dev-mysql.cdy0ec6sknqa.eu-central-1.rds.amazonaws.com:3306/petclinic"
+replicaCount: 1
+autoscaling:
+  enabled: false
+podDisruptionBudget:
+  enabled: false

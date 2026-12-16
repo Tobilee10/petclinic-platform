@@ -1,0 +1,13 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: vets-service
+  labels:
+    app.kubernetes.io/name: vets-service
+    app.kubernetes.io/part-of: petclinic
+    app.kubernetes.io/managed-by: kustomize
+    app.kubernetes.io/component: service
+data:
+  CONFIG_SERVER_URL: "http://config-server:8888"
+  DISCOVERY_SERVER_URL: "http://discovery-server:8761/eureka/"
+  SPRING_DATASOURCE_URL: "jdbc:mysql://REPLACE_ME_RDS_ENDPOINT:3306/petclinic"

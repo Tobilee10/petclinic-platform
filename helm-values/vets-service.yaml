@@ -1,0 +1,15 @@
+# vets-service: per-service values (PETPLAT-108). Merge: values.yaml < this file < helm-values/{env}.yaml
+name: vets-service
+component: service
+port: 8083
+springProfiles: "docker,mysql"
+discoveryServerUrl: "http://discovery-server:8761/eureka/"
+image:
+  tag: REPLACE_ME_IMAGE_TAG   # commit SHA; CI updates this line
+database:
+  enabled: true
+initDependencies:
+  - name: config-server
+    port: 8888
+  - name: discovery-server
+    port: 8761

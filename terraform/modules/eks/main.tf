@@ -400,3 +400,50 @@ resource "aws_ebs_encryption_by_default" "this" {
   count   = var.manage_account_ebs_encryption_default ? 1 : 0
   enabled = true
 }
+
+# ---------------------------------------------------------------------------
+# IRSA role for the AWS Load Balancer Controller (PETPLAT-29, technical-spec.md#irsa-roles)
+# Trust is scoped to the kube-system/aws-load-balancer-controller ServiceAccount only.
+# Policy: upstream controller IAM policy (policies/aws-load-balancer-controller-iam-policy.json).
+# ---------------------------------------------------------------------------
+
+data "aws_iam_policy_document" "lb_controller_assume" {
+  statement {
+    actions = ["sts:AssumeRoleWithWebIdentity"]
+
+    principals {
+      type        = "Federated"
+      identifiers = [aws_iam_openid_connect_provider.this.arn]
+    }
+
+    condition {
+      test     = "StringEquals"
+      variable = "${local.oidc_issuer_host}:sub"
+      values   = ["system:serviceaccount:kube-system:aws-load-balancer-controller"]
+    }
+
+    condition {
+      test     = "StringEquals"
+      variable = "${local.oidc_issuer_host}:aud"
+      values   = ["sts.amazonaws.com"]
+    }
+  }
+}
+
+resource "aws_iam_policy" "lb_controller" {
+  name        = "${local.cluster_name}-lb-controller-policy"
+  description = "AWS Load Balancer Controller permissions for ${local.cluster_name} (upstream policy)"
+  policy      = file("${path.module}/policies/aws-load-balancer-controller-iam-policy.json")
+  tags        = local.tags
+}
+
+resource "aws_iam_role" "lb_controller" {
+  name               = "${local.cluster_name}-lb-controller-role"
+  assume_role_policy = data.aws_iam_policy_document.lb_controller_assume.json
+  tags               = local.tags
+}
+
+resource "aws_iam_role_policy_attachment" "lb_controller" {
+  role       = aws_iam_role.lb_controller.name
+  policy_arn = aws_iam_policy.lb_controller.arn
+}

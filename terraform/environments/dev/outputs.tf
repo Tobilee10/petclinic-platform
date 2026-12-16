@@ -99,3 +99,38 @@ output "ecr_repository_arns" {
   description = "Dev ECR repository ARNs keyed by service name"
   value       = module.ecr.repository_arns
 }
+
+output "dns_zone_id" {
+  description = "Dev Route 53 hosted zone ID"
+  value       = module.dns.zone_id
+}
+
+output "dns_zone_name_servers" {
+  description = "Dev hosted zone NS records (delegate the domain to these at the registrar)"
+  value       = module.dns.zone_name_servers
+}
+
+output "dns_certificate_arn" {
+  description = "Dev validated ACM certificate ARN for *.{domain}"
+  value       = module.dns.certificate_arn
+}
+
+output "dns_app_fqdn" {
+  description = "Dev application FQDN (null until the ALB alias record exists)"
+  value       = module.dns.app_fqdn
+}
+
+output "lb_controller_role_arn" {
+  description = "Dev IRSA role ARN for the AWS Load Balancer Controller"
+  value       = module.eks.lb_controller_role_arn
+}
+
+output "openai_api_key_secret_arn" {
+  description = "Dev Secrets Manager ARN for the OpenAI API key (petclinic/dev/openai-api-key)"
+  value       = module.secrets.openai_api_key_secret_arn
+}
+
+output "eso_role_arn" {
+  description = "Dev IRSA role ARN for External Secrets Operator (annotate external-secrets-sa with it)"
+  value       = module.secrets.eso_role_arn
+}
