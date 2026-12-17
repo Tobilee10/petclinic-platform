@@ -100,3 +100,14 @@ module "dns" {
   alb_dns_name    = var.alb_dns_name
   alb_zone_id     = var.alb_zone_id
 }
+
+module "github_oidc" {
+  source = "../../modules/github-oidc"
+
+  project     = var.project
+  environment = var.environment
+
+  # Derived from `git -C ../spring-petclinic-microservices remote get-url origin`
+  # (https://github.com/Tobilee10/spring-petclinic-microservices.git).
+  github_owner = "Tobilee10"
+}

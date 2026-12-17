@@ -134,3 +134,8 @@ output "eso_role_arn" {
   description = "Dev IRSA role ARN for External Secrets Operator (annotate external-secrets-sa with it)"
   value       = module.secrets.eso_role_arn
 }
+
+output "github_actions_role_arn" {
+  description = "IAM role ARN for the GitHub secret AWS_ROLE_ARN (application repo build workflow)"
+  value       = module.github_oidc.github_actions_role_arn
+}
