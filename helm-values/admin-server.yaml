@@ -1,0 +1,13 @@
+# admin-server: per-service values (PETPLAT-108). Merge: values.yaml < this file < helm-values/{env}.yaml
+name: admin-server
+component: admin
+port: 9090
+springProfiles: "docker"
+discoveryServerUrl: "http://discovery-server:8761/eureka/"
+image:
+  tag: REPLACE_ME_IMAGE_TAG   # commit SHA; CI updates this line
+initDependencies:
+  - name: config-server
+    port: 8888
+  - name: discovery-server
+    port: 8761

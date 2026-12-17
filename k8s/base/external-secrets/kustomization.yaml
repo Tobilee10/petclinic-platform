@@ -1,0 +1,8 @@
+# Base for External Secrets resources. Consumed only through an environment overlay.
+# openai-api-key.yaml is intentionally not listed: enable it in an overlay once the OpenAI secret exists
+# (see docs/secrets-management.md, "Enable the OpenAI key later").
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - cluster-secret-store.yaml
+  - rds-credentials.yaml

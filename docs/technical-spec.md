@@ -158,6 +158,7 @@ Four security groups per environment. Security groups are the **primary access c
 | Inter-node communication | Ingress | All | All | Self (EKS Node SG) |
 | Kubelet API from cluster | Ingress | TCP | 10250 | EKS Cluster SG |
 | NodePort services | Ingress | TCP | 30000-32767 | ALB SG |
+| ALB health checks | Ingress | TCP | 8080 | ALB SG |
 | All outbound | Egress | All | All | `0.0.0.0/0` |
 
 ### RDS Security Group
@@ -322,8 +323,8 @@ ECR Private: 500 MB free tier, then $0.10/GB/month. With 8 services at ~200 MB e
 | Max Allocated Storage (autoscaling) | 20 GB | 20 GB |
 | Storage Type | `gp2` | `gp2` |
 | Storage Encrypted | `true` (AWS default KMS key) | `true` (AWS default KMS key) |
-| Backup Retention | 7 days | 7 days |
-| Skip Final Snapshot | `true` | `true` |
+| Backup Retention | 7 days | 30 days (PETPLAT-27) |
+| Skip Final Snapshot | `true` | `false` (PETPLAT-27) |
 | Deletion Protection | `false` | `false` |
 
 > **Cost note:** db.t4g.micro (2 vCPU, 1 GiB) is AWS RDS free tier eligible (750 hrs/month for 12 months, 20 GB gp2 storage). Both dev and prod use identical sizing — this is a cost optimization for a learning project. In production, you would use db.r7g.large or higher with Multi-AZ, gp3 storage, 30-day backups, deletion protection, and a final snapshot. Students should understand these implications.
@@ -416,7 +417,7 @@ RDS credentials are created by the RDS module with `random_password` (16+ chars,
 ### ClusterSecretStore Configuration
 
 ```yaml
-apiVersion: external-secrets.io/v1beta1
+apiVersion: external-secrets.io/v1
 kind: ClusterSecretStore
 metadata:
   name: aws-secrets-manager
@@ -433,6 +434,8 @@ spec:
 ```
 
 ### ExternalSecret Manifests
+
+> **Layout (implemented):** the manifests above are environment-agnostic bases in `k8s/base/external-secrets/`. Each environment's overlay (`k8s/overlays/{dev,prod}/external-secrets/`) sets the namespace (`petclinic-{env}`) and the `{env}` segment of `remoteRef.key`. The ClusterSecretStore is restricted to `petclinic-dev|prod` namespaces via `conditions.namespaceRegexes`. API version is `external-secrets.io/v1`; `v1beta1` is not served by ESO chart 2.15.0.
 
 **RDS Credentials** (`k8s/base/external-secrets/rds-credentials.yaml`):
 
@@ -587,9 +590,11 @@ The API Gateway also serves an **AngularJS frontend** (static files: AngularJS 1
 ```yaml
 app.kubernetes.io/name: "{service-name}"
 app.kubernetes.io/part-of: petclinic
-app.kubernetes.io/managed-by: Helm
+app.kubernetes.io/managed-by: Helm   # kustomize for resources applied via k8s/overlays/{env}/ (e.g. External Secrets CRs)
 app.kubernetes.io/component: "{server|service|gateway|admin}"
 ```
+
+`managed-by` names the tool that renders and applies the object: `Helm` for the service chart, `kustomize` for overlay-applied resources, `kubectl` for plain manifests applied directly. The value is metadata only; no CI workflow, ArgoCD Application or selector depends on it.
 
 ### Health Probes (All Services)
 
@@ -1202,14 +1207,20 @@ Uses `aws_ecr_repository` with lifecycle policies, scan-on-push, and configurabl
 
 | Input Variable | Type | Description | Default |
 |---------------|------|-------------|---------|
+| `project` | string | Project name | `"petclinic"` |
+| `environment` | string | Environment (dev/prod) | — |
 | `domain_name` | string | Domain name for hosted zone | — |
+| `app_record_name` | string | Subdomain label for the A record (e.g. `petclinic-dev`); null disables it | `null` |
+| `alb_dns_name` | string | ALB DNS name, set after the Ingress creates the ALB | `null` |
+| `alb_zone_id` | string | ALB canonical hosted zone ID (set together with `alb_dns_name`) | `null` |
 | `tags` | map(string) | Additional tags | `{}` |
 
 | Output | Type | Description |
 |--------|------|-------------|
 | `zone_id` | string | Route 53 hosted zone ID |
-| `name_servers` | list(string) | NS records for delegation |
-| `certificate_arn` | string | ACM certificate ARN |
+| `zone_name_servers` | list(string) | NS records for delegation at the registrar (`name_servers` is an alias) |
+| `certificate_arn` | string | Validated ACM certificate ARN for `*.{domain}` |
+| `app_fqdn` | string | Application FQDN; null until the ALB alias record exists |
 
 ### Module: `secrets`
 

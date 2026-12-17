@@ -1003,7 +1003,7 @@ Create a Route 53 A record (alias) pointing the domain to the ALB created by the
 
 **Type:** Task
 **Priority:** P1
-**Epic:** E-6 DNS & Ingress
+**Epic:** E-6  helm search repo eks/aws-load-balancer-controllerDNS & Ingress
 **Story Points:** 1
 **Labels:** terraform, dns
 **Blocked by:** PETPLAT-28

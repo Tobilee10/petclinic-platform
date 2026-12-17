@@ -1,0 +1,16 @@
+# discovery-server: per-service values (PETPLAT-108). Merge: values.yaml < this file < helm-values/{env}.yaml
+name: discovery-server
+component: server
+port: 8761
+springProfiles: "docker"
+discoveryServerUrl: ""
+image:
+  tag: REPLACE_ME_IMAGE_TAG   # commit SHA; CI updates this line
+initDependencies:
+  - name: config-server
+    port: 8888
+probes:
+  readiness:
+    path: /actuator/health/readiness
+  liveness:
+    path: /actuator/health/liveness

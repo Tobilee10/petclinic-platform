@@ -35,7 +35,7 @@ docs/                                # Architecture docs, runbooks, ADRs
 ## Kubernetes Conventions
 
 - **Namespaces:** `petclinic-dev`, `petclinic-prod` (one namespace per environment)
-- **Labels:** Every resource: `app.kubernetes.io/name`, `app.kubernetes.io/part-of=petclinic`, `app.kubernetes.io/managed-by=Helm`
+- **Labels:** Every resource: `app.kubernetes.io/name`, `app.kubernetes.io/part-of=petclinic`, `app.kubernetes.io/managed-by` set to the tool that renders and applies it: `Helm` for the service chart (`helm/petclinic-service/`), `kustomize` for resources applied through `k8s/overlays/{env}/` (ESO ClusterSecretStore and ExternalSecrets), `kubectl` for plain manifests applied directly (`k8s/base/namespaces.yaml`, `k8s/base/ingress/`)
 - **Probes:** Every Deployment MUST have readinessProbe and livenessProbe using `/actuator/health/{readiness,liveness}`
 - **Resources:** Every container MUST have requests and limits (memory: 128Mi request / 512Mi limit)
 - **Image tags:** Use commit SHA tags, never `latest` in production

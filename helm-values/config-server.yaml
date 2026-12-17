@@ -1,0 +1,15 @@
+# config-server: per-service values (PETPLAT-108). Merge: values.yaml < this file < helm-values/{env}.yaml
+name: config-server
+component: server
+port: 8888
+springProfiles: "docker"
+discoveryServerUrl: ""
+gitRepo: "https://github.com/spring-petclinic/spring-petclinic-microservices-config"
+image:
+  tag: REPLACE_ME_IMAGE_TAG   # commit SHA; CI updates this line
+initDependencies: []
+probes:
+  readiness:
+    path: /actuator/health
+  liveness:
+    path: /actuator/health

@@ -1,0 +1,16 @@
+{{- $ov := index (.Values.serviceOverrides | default dict) .Values.name | default dict }}
+{{- $pdb := mergeOverwrite (deepCopy .Values.podDisruptionBudget) ($ov.podDisruptionBudget | default dict) }}
+{{- if $pdb.enabled }}
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ .Values.name }}
+  namespace: {{ include "petclinic.namespace" . }}
+  labels:
+    {{- include "petclinic.labels" . | nindent 4 }}
+spec:
+  minAvailable: {{ $pdb.minAvailable }}
+  selector:
+    matchLabels:
+      {{- include "petclinic.selectorLabels" . | nindent 6 }}
+{{- end }}

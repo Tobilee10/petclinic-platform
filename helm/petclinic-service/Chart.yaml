@@ -1,0 +1,7 @@
+# Generic chart for the Spring Petclinic microservices (PETPLAT-107, technical-spec.md#helm-charts).
+apiVersion: v2
+name: petclinic-service
+description: Deployment, Service, ConfigMap, ServiceAccount, optional HPA and PodDisruptionBudget for one Petclinic service
+type: application
+version: 0.1.0
+appVersion: "1.0.0"

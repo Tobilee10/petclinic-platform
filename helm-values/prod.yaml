@@ -1,0 +1,79 @@
+# prod environment overrides (PETPLAT-109). Applied after the per-service file.
+environment: prod
+image:
+  registry: REPLACE_ME_ECR_REGISTRY
+  repositoryPrefix: petclinic-prod
+database:
+  datasourceUrl: "jdbc:mysql://REPLACE_ME_RDS_ENDPOINT_PROD:3306/petclinic"
+serviceOverrides:
+  config-server:
+    replicaCount: 2
+    autoscaling:
+      enabled: false
+    podDisruptionBudget:
+      enabled: true
+      minAvailable: 1
+  discovery-server:
+    replicaCount: 2
+    autoscaling:
+      enabled: false
+    podDisruptionBudget:
+      enabled: true
+      minAvailable: 1
+  api-gateway:
+    replicaCount: 2
+    autoscaling:
+      enabled: true
+      minReplicas: 2
+      maxReplicas: 6
+      targetCPUUtilizationPercentage: 70
+    podDisruptionBudget:
+      enabled: true
+      minAvailable: 1
+  customers-service:
+    replicaCount: 2
+    autoscaling:
+      enabled: true
+      minReplicas: 2
+      maxReplicas: 4
+      targetCPUUtilizationPercentage: 70
+    podDisruptionBudget:
+      enabled: true
+      minAvailable: 1
+  visits-service:
+    replicaCount: 2
+    autoscaling:
+      enabled: true
+      minReplicas: 2
+      maxReplicas: 4
+      targetCPUUtilizationPercentage: 70
+    podDisruptionBudget:
+      enabled: true
+      minAvailable: 1
+  vets-service:
+    replicaCount: 2
+    autoscaling:
+      enabled: true
+      minReplicas: 2
+      maxReplicas: 4
+      targetCPUUtilizationPercentage: 70
+    podDisruptionBudget:
+      enabled: true
+      minAvailable: 1
+  genai-service:
+    replicaCount: 1
+    autoscaling:
+      enabled: true
+      minReplicas: 1
+      maxReplicas: 3
+      targetCPUUtilizationPercentage: 70
+    podDisruptionBudget:
+      enabled: false
+      minAvailable: 1
+  admin-server:
+    replicaCount: 1
+    autoscaling:
+      enabled: false
+    podDisruptionBudget:
+      enabled: false
+      minAvailable: 1

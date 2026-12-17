@@ -1,0 +1,24 @@
+# prod overlay for External Secrets (technical-spec.md#kubernetes-overlays).
+# Sets the namespace and the Secrets Manager {env} segment for the base ExternalSecrets.
+# The OpenAI ExternalSecret is not included until the OpenAI secret exists (see docs/secrets-management.md).
+# Apply with: kubectl apply -k k8s/overlays/prod/external-secrets
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../../base/external-secrets
+patches:
+  - target:
+      group: external-secrets.io
+      version: v1
+      kind: ExternalSecret
+      name: rds-credentials
+    patch: |-
+      - op: add
+        path: /metadata/namespace
+        value: petclinic-prod
+      - op: replace
+        path: /spec/data/0/remoteRef/key
+        value: petclinic/prod/rds-credentials
+      - op: replace
+        path: /spec/data/1/remoteRef/key
+        value: petclinic/prod/rds-credentials

@@ -1,0 +1,45 @@
+# Ingress for the API Gateway: the only public entry point (PETPLAT-30).
+# Spec: technical-spec.md#dns-and-ingress (annotations, routing), #security-groups (ALB SG).
+#
+# Before applying, replace the three placeholders (none of these values are secrets):
+#   REPLACE_ME_ACM_CERT_ARN   terraform output -raw dns_certificate_arn   (environments/{env})
+#   REPLACE_ME_ALB_SG_ID      terraform output -raw alb_sg_id            (environments/{env})
+#   REPLACE_ME_APP_HOST       petclinic-{env}.{domain}                   (environments/{env}: dns_app_fqdn)
+# Namespace below is petclinic-dev; for prod, change the namespace and host.
+# The controller must be installed first: scripts/install-lb-controller.sh --env dev
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: petclinic-api-gateway
+  namespace: petclinic-dev
+  labels:
+    app.kubernetes.io/name: api-gateway
+    app.kubernetes.io/part-of: petclinic
+    app.kubernetes.io/managed-by: kubectl
+    app.kubernetes.io/component: frontend
+  annotations:
+    # Legacy form from technical-spec.md#ingress-resource-annotations; matches ingressClassName below.
+    kubernetes.io/ingress.class: alb
+    alb.ingress.kubernetes.io/scheme: internet-facing
+    alb.ingress.kubernetes.io/target-type: ip
+    alb.ingress.kubernetes.io/certificate-arn: "REPLACE_ME_ACM_CERT_ARN"
+    alb.ingress.kubernetes.io/listen-ports: '[{"HTTP": 80}, {"HTTPS": 443}]'
+    alb.ingress.kubernetes.io/ssl-redirect: "443"
+    alb.ingress.kubernetes.io/ssl-policy: ELBSecurityPolicy-TLS13-1-2-2021-06
+    alb.ingress.kubernetes.io/healthcheck-path: /actuator/health
+    alb.ingress.kubernetes.io/healthcheck-port: "8080"
+    # Use the ALB security group from the vpc module instead of letting the controller create one.
+    alb.ingress.kubernetes.io/security-groups: "REPLACE_ME_ALB_SG_ID"
+spec:
+  ingressClassName: alb
+  rules:
+    - host: REPLACE_ME_APP_HOST
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: api-gateway
+                port:
+                  number: 8080

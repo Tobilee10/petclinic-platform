@@ -1,0 +1,87 @@
+# Updates image.tag for all 8 services in helm-values/ after the application
+# repository has built and pushed images. ArgoCD picks up the commit (GitOps CD).
+#
+# Trigger: repository_dispatch from spring-petclinic-microservices with
+#   event_type: app-image-built
+#   client_payload: { "sha": "<7-40 char commit SHA>", "services": ["<changed service>", ...] }
+# Only the services in the payload are updated.
+#
+# This workflow never touches the cluster (no kubectl / helm / aws commands).
+
+name: update-image-tags
+
+on:
+  repository_dispatch:
+    types: [app-image-built]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-image-tags
+  cancel-in-progress: false
+
+jobs:
+  update:
+    name: Update helm-values image tags
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      # Passed via env (not interpolated into run scripts) to avoid script injection.
+      SHA: ${{ github.event.client_payload.sha }}
+      SERVICES_JSON: ${{ toJSON(github.event.client_payload.services) }}
+    steps:
+      - name: Validate dispatch payload
+        run: |
+          if [[ ! "$SHA" =~ ^[0-9a-f]{7,40}$ ]]; then
+            echo "::error::client_payload.sha is missing or not a hex commit SHA: '${SHA}'"
+            exit 1
+          fi
+          if ! jq -e 'type == "array" and length > 0' <<<"$SERVICES_JSON" >/dev/null; then
+            echo "::error::client_payload.services must be a non-empty JSON array"
+            exit 1
+          fi
+          ALLOWED=" config-server discovery-server api-gateway customers-service visits-service vets-service genai-service admin-server "
+          while read -r svc; do
+            if [[ "$ALLOWED" != *" ${svc} "* ]]; then
+              echo "::error::Unknown service in payload: '${svc}'"
+              exit 1
+            fi
+          done < <(jq -r '.[]' <<<"$SERVICES_JSON")
+          echo "Updating image tags to ${SHA} for: $(jq -r 'join(" ")' <<<"$SERVICES_JSON")"
+
+      - name: Checkout platform repository
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 1
+
+      - name: Verify yq is available
+        run: yq --version
+
+      - name: Update image.tag for all services
+        run: |
+          set -euo pipefail
+          while read -r svc; do
+            file="helm-values/${svc}.yaml"
+            if [[ ! -f "$file" ]]; then
+              echo "::error::Missing ${file}"
+              exit 1
+            fi
+            yq -i '.image.tag = strenv(SHA)' "$file"
+          done < <(jq -r '.[]' <<<"$SERVICES_JSON" | sort -u)
+
+      - name: Commit and push
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          SERVICE_LIST=$(jq -r '.[]' <<<"$SERVICES_JSON" | sort -u | paste -sd' ' -)
+          git add helm-values/*.yaml
+          if git diff --cached --quiet; then
+            echo "Image tags already at ${SHA}; nothing to commit."
+            exit 0
+          fi
+          git commit -m "ci: update image tags to ${SHA} (${SERVICE_LIST})"
+          git pull --rebase origin main
+          git push origin HEAD:main

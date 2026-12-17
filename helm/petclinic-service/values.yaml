@@ -1,0 +1,97 @@
+# Defaults common to all services (technical-spec.md#values-yaml-defaults).
+# Merge order (later wins): this file < helm-values/{service}.yaml < helm-values/{env}.yaml
+# Per-environment settings for one service live in helm-values/{env}.yaml under serviceOverrides.
+
+# --- required per service (helm-values/{service}.yaml) ---
+name: ""                 # service name, e.g. customers-service
+component: service      # server | service | gateway | admin
+port: 8080               # container and Service port (named "http")
+springProfiles: docker   # e.g. "docker,mysql" for database services
+configServerUrl: "http://config-server:8888"
+discoveryServerUrl: ""   # empty for config-server and discovery-server
+gitRepo: ""              # config-server only
+
+# --- required per environment (helm-values/{env}.yaml) ---
+environment: ""          # dev | prod; sets the namespace petclinic-{env}
+image:
+  registry: ""           # ECR registry host, set per environment
+  repositoryPrefix: ""   # petclinic-{env}, set per environment
+  tag: ""                # commit SHA; set per service and overridable with --set image.tag=...
+  pullPolicy: Always
+
+replicaCount: 1
+serviceOverrides: {}     # per-service, per-environment overrides keyed by service name (prod.yaml)
+
+database:
+  enabled: false         # true for customers, visits, vets
+  datasourceUrl: ""      # jdbc:mysql://{rds-endpoint}:3306/petclinic, set per environment
+
+openai:
+  enabled: false         # true for genai-service only; secret is optional until enabled
+
+# Secret names and keys must match k8s/base/external-secrets (rds-credentials, openai-api-key).
+
+initDependencies: []     # [{name, port}] wait-for containers; order enforced by init containers
+initImage:
+  repository: busybox
+  tag: "1.36"
+  pullPolicy: Always
+initResources:
+  requests:
+    cpu: 50m
+    memory: 128Mi
+  limits:
+    cpu: 100m
+    memory: 512Mi
+
+probes:
+  startup:
+    path: /actuator/health
+    periodSeconds: 10
+    timeoutSeconds: 5
+    failureThreshold: 30
+  readiness:
+    path: /actuator/health/readiness
+    periodSeconds: 10
+    timeoutSeconds: 5
+    failureThreshold: 3
+  liveness:
+    path: /actuator/health/liveness
+    periodSeconds: 15
+    timeoutSeconds: 5
+    failureThreshold: 3
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 1000
+  fsGroup: 1000
+  seccompProfile:
+    type: RuntimeDefault
+
+containerSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 1000
+  allowPrivilegeEscalation: false
+  capabilities:
+    drop: ["ALL"]
+  readOnlyRootFilesystem: false   # Spring Boot writes to /tmp
+  seccompProfile:
+    type: RuntimeDefault
+
+autoscaling:
+  enabled: false
+  minReplicas: 1
+  maxReplicas: 1
+  targetCPUUtilizationPercentage: 70
+
+podDisruptionBudget:
+  enabled: false
+  minAvailable: 1
