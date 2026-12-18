@@ -6,7 +6,7 @@ springProfiles: "docker"
 discoveryServerUrl: ""
 gitRepo: "https://github.com/spring-petclinic/spring-petclinic-microservices-config"
 image:
-  tag: REPLACE_ME_IMAGE_TAG   # commit SHA; CI updates this line
+  tag: 9aa0790 # commit SHA; CI updates this line
 initDependencies: []
 probes:
   readiness:
