@@ -1,7 +1,7 @@
 # prod environment overrides (PETPLAT-109). Applied after the per-service file.
 environment: prod
 image:
-  registry: REPLACE_ME_ECR_REGISTRY
+  registry: ""   # set by update-image-tags.yml from the ECR_REGISTRY repository variable
   repositoryPrefix: petclinic-prod
 database:
   datasourceUrl: "jdbc:mysql://REPLACE_ME_RDS_ENDPOINT_PROD:3306/petclinic"

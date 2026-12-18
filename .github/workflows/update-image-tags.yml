@@ -1,10 +1,15 @@
 # Updates image.tag for all 8 services in helm-values/ after the application
 # repository has built and pushed images. ArgoCD picks up the commit (GitOps CD).
 #
-# Trigger: repository_dispatch from spring-petclinic-microservices with
+# Trigger 1: repository_dispatch from spring-petclinic-microservices with
 #   event_type: app-image-built
 #   client_payload: { "sha": "<7-40 char commit SHA>", "services": ["<changed service>", ...] }
+# Trigger 2: workflow_dispatch (manual) with inputs sha and services (JSON array), for bootstrapping
+#   tags for services that have not changed since their image was last built.
 # Only the services in the payload are updated.
+#
+# Image registry: set from the repository variable ECR_REGISTRY (the AWS account's ECR host).
+# It is written into helm-values/{dev,prod}.yaml, so no account ID is typed into the repo by hand.
 #
 # This workflow never touches the cluster (no kubectl / helm / aws commands).
 
@@ -13,6 +18,16 @@ name: update-image-tags
 on:
   repository_dispatch:
     types: [app-image-built]
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: "Image tag: 7-40 char commit SHA that was built and pushed to ECR"
+        required: true
+        type: string
+      services:
+        description: 'JSON array of services, e.g. ["config-server","vets-service"]'
+        required: true
+        type: string
 
 permissions:
   contents: write
@@ -28,17 +43,22 @@ jobs:
     timeout-minutes: 10
     env:
       # Passed via env (not interpolated into run scripts) to avoid script injection.
-      SHA: ${{ github.event.client_payload.sha }}
-      SERVICES_JSON: ${{ toJSON(github.event.client_payload.services) }}
+      SHA: ${{ github.event_name == 'workflow_dispatch' && inputs.sha || github.event.client_payload.sha }}
+      SERVICES_JSON: ${{ github.event_name == 'workflow_dispatch' && inputs.services || toJSON(github.event.client_payload.services) }}
+      ECR_REGISTRY: ${{ vars.ECR_REGISTRY }}
     steps:
       - name: Validate dispatch payload
         run: |
           if [[ ! "$SHA" =~ ^[0-9a-f]{7,40}$ ]]; then
-            echo "::error::client_payload.sha is missing or not a hex commit SHA: '${SHA}'"
+            echo "::error::sha is missing or not a hex commit SHA: '${SHA}'"
             exit 1
           fi
           if ! jq -e 'type == "array" and length > 0' <<<"$SERVICES_JSON" >/dev/null; then
-            echo "::error::client_payload.services must be a non-empty JSON array"
+            echo "::error::services must be a non-empty JSON array"
+            exit 1
+          fi
+          if [[ ! "$ECR_REGISTRY" =~ ^[0-9]{12}\.dkr\.ecr\.[a-z0-9-]+\.amazonaws\.com$ ]]; then
+            echo "::error::repository variable ECR_REGISTRY is missing or not an ECR host: '${ECR_REGISTRY}'"
             exit 1
           fi
           ALLOWED=" config-server discovery-server api-gateway customers-service visits-service vets-service genai-service admin-server "
@@ -70,6 +90,13 @@ jobs:
             fi
             yq -i '.image.tag = strenv(SHA)' "$file"
           done < <(jq -r '.[]' <<<"$SERVICES_JSON" | sort -u)
+
+      - name: Update image.registry for each environment
+        run: |
+          set -euo pipefail
+          for env in dev prod; do
+            yq -i '.image.registry = strenv(ECR_REGISTRY)' "helm-values/${env}.yaml"
+          done
 
       - name: Commit and push
         run: |
