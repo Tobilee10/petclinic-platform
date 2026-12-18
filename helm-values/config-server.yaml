@@ -10,6 +10,6 @@ image:
 initDependencies: []
 probes:
   readiness:
-    path: /actuator/health
+    path: /actuator/health/readiness
   liveness:
-    path: /actuator/health
+    path: /actuator/health/liveness
