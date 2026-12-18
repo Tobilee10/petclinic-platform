@@ -53,6 +53,14 @@ spec:
           env:
             - name: SPRING_PROFILES_ACTIVE
               value: {{ .Values.springProfiles | quote }}
+            # Expose the Kubernetes probe endpoints (/actuator/health/readiness and /liveness) on every
+            # service. Without these, the endpoints return 404 and the kubelet restarts the pod.
+            - name: MANAGEMENT_ENDPOINT_HEALTH_PROBES_ENABLED
+              value: "true"
+            - name: MANAGEMENT_HEALTH_LIVENESSSTATE_ENABLED
+              value: "true"
+            - name: MANAGEMENT_HEALTH_READINESSSTATE_ENABLED
+              value: "true"
             {{- if .Values.database.enabled }}
             - name: SPRING_DATASOURCE_USERNAME
               valueFrom:
