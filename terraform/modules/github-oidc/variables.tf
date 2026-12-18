@@ -21,6 +21,18 @@ variable "github_owner" {
   type        = string
 }
 
+variable "github_owner_id" {
+  description = "Numeric GitHub ID of the owner. Set with github_repo_id when the repo uses immutable OIDC subjects (check: gh api repos/{owner}/{repo}/actions/oidc/customization/sub)."
+  type        = number
+  default     = null
+}
+
+variable "github_repo_id" {
+  description = "Numeric GitHub ID of the application repository. Set with github_owner_id when the repo uses immutable OIDC subjects."
+  type        = number
+  default     = null
+}
+
 variable "app_repository" {
   description = "Application repository name (the build workflow runs in this repo)"
   type        = string

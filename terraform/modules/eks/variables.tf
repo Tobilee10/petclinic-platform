@@ -92,7 +92,7 @@ variable "node_ami_type" {
 variable "node_min_size" {
   description = "Minimum node count in the managed node group"
   type        = number
-  default     = 2
+  default     = 4
 
   validation {
     condition     = var.node_min_size >= 1
@@ -103,13 +103,13 @@ variable "node_min_size" {
 variable "node_max_size" {
   description = "Maximum node count in the managed node group"
   type        = number
-  default     = 4
+  default     = 7
 }
 
 variable "node_desired_size" {
   description = "Desired node count in the managed node group (must be between min and max)"
   type        = number
-  default     = 2
+  default     = 4
 }
 
 variable "node_disk_size" {

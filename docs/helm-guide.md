@@ -6,14 +6,16 @@
 
 ## Table of Contents
 
-1. [Chart structure](#chart-structure)
-2. [Values hierarchy](#values-hierarchy)
-3. [Deploy a service](#deploy-a-service)
-4. [Change replicas, resources, or environment variables](#change-replicas-resources-or-environment-variables)
-5. [Add a new service](#add-a-new-service)
-6. [Validate](#validate)
-7. [Relation to the Kustomize manifests](#relation-to-the-kustomize-manifests)
-8. [ArgoCD (E-17)](#argocd-e-17)
+- [Helm Chart Guide: petclinic-service](#helm-chart-guide-petclinic-service)
+  - [Table of Contents](#table-of-contents)
+  - [Chart structure](#chart-structure)
+  - [Values hierarchy](#values-hierarchy)
+  - [Deploy a service](#deploy-a-service)
+  - [Change replicas, resources, or environment variables](#change-replicas-resources-or-environment-variables)
+  - [Add a new service](#add-a-new-service)
+  - [Validate](#validate)
+  - [Relation to the Kustomize manifests](#relation-to-the-kustomize-manifests)
+  - [ArgoCD (E-17)](#argocd-e-17)
 
 ## Chart structure
 
@@ -57,19 +59,65 @@ Prod per-service settings live in `prod.yaml` under `serviceOverrides.<service-n
 Replace the image tag with the commit SHA that the build pushed:
 
 ```bash
-SHA=<commit-sha>
+export SHA=<commit-sha>
+
+helm upgrade --install config-server helm/petclinic-service/ -n petclinic-dev \
+  -f helm-values/config-server.yaml \
+  -f helm-values/dev.yaml \
+  --set image.tag=${SHA}
+
+helm upgrade --install discovery-server helm/petclinic-service/ -n petclinic-dev \
+  -f helm-values/discovery-server.yaml \
+  -f helm-values/dev.yaml \
+  --set image.tag=${SHA}
+
+helm upgrade --install vets-service helm/petclinic-service/ -n petclinic-dev \
+  -f helm-values/vets-service.yaml \
+  -f helm-values/dev.yaml \
+  --set image.tag=${SHA}
+
+helm upgrade --install visits-service helm/petclinic-service/ -n petclinic-dev \
+  -f helm-values/visits-service .yaml \
+  -f helm-values/dev.yaml \
+  --set image.tag=${SHA}
+
 helm upgrade --install customers-service helm/petclinic-service/ \
   -f helm-values/customers-service.yaml \
   -f helm-values/dev.yaml \
   --set image.tag=${SHA}
+
+helm upgrade --install api-gateway helm/petclinic-service/ -n petclinic-dev \
+  -f helm-values/api-gateway.yaml \
+  -f helm-values/dev.yaml \
+  --set image.tag=${SHA}
+
+helm upgrade --install admin-server helm/petclinic-service/ -n petclinic-dev \
+  -f helm-values/admin-server.yaml \
+  -f helm-values/dev.yaml \
+  --set image.tag=${SHA}
+
+helm upgrade --install genai-service helm/petclinic-service/ -n petclinic-dev \
+  -f helm-values/genai-service.yaml \
+  -f helm-values/dev.yaml \
+  --set image.tag=${SHA}
+
+
+helm history config-server -n petclinic-dev
+kubetcl get pods -n petclinic-dev
+helm list -n petclinic-dev
+
+helm template customers-service helm/petclinic-service/ -n petclinic-dev \
+  -f helm-values/customers-service.yaml -f helm-values/dev.yaml --set image.tag=${SHA}
 ```
+
+
 
 Prod uses the same command with `-f helm-values/prod.yaml`. Helm does not manage the namespace; the chart derives it from `environment`.
 
 Preview before deploying:
 
 ```bash
-helm template customers-service helm/petclinic-service/ \
+helm template customers-service helm/petclinic-service/ -n petclinic-dev \
   -f helm-values/customers-service.yaml -f helm-values/prod.yaml --set image.tag=${SHA}
 ```
 

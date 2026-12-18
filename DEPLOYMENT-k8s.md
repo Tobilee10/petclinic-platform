@@ -20,6 +20,7 @@
   - [step by step guide for manual implementation](#step-by-step-guide-for-manual-implementation)
   - [Step 7: Public entry point (Ingress)](#step-7-public-entry-point-ingress)
   - [Step 8: Verify](#step-8-verify)
+  - [Remove pods](#remove-pods)
   - [Prod deployment](#prod-deployment)
   - [Rollback](#rollback)
   - [Stop and start the environment](#stop-and-start-the-environment)
@@ -256,6 +257,11 @@ kubectl log -n petclinic-dev deployment/customer-service --tail=20
 
 kubectl get ingress -n petclinic-dev
 ```
+## Remove pods
+kubectl delete -f k8s/base/customer-service/ -n petclinic-dev
+kubectl delete -f k8s/base/cdiscvery-server/ -n petclinic-dev
+kubectl delete -f k8s/base/config-server/ -n petclinic-dev
+
 
 Health checks from inside the cluster (no public exposure):
 

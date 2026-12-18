@@ -22,9 +22,9 @@ module "eks" {
   public_access_cidrs = var.eks_public_access_cidrs
 
   node_instance_types = ["t4g.small"]
-  node_min_size       = 2
-  node_max_size       = 4
-  node_desired_size   = 2
+  node_min_size       = 4
+  node_max_size       = 7
+  node_desired_size   = 4
 
   manage_account_ebs_encryption_default = true
 }
@@ -110,4 +110,7 @@ module "github_oidc" {
   # Derived from `git -C ../spring-petclinic-microservices remote get-url origin`
   # (https://github.com/Tobilee10/spring-petclinic-microservices.git).
   github_owner = "Tobilee10"
+  # Immutable OIDC subject IDs for the app repo (owner 173629115, repo 1462253073).
+  github_owner_id = 173629115
+  github_repo_id  = 1462253073
 }

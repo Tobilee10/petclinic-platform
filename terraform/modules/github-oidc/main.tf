@@ -10,7 +10,14 @@ locals {
   })
 
   github_issuer_host = "token.actions.githubusercontent.com"
-  app_subject        = "repo:${var.github_owner}/${var.app_repository}:ref:refs/heads/${var.app_branch}"
+  # Immutable subject (used when the repo has "use immutable subject" enabled in its OIDC settings):
+  # repo:{owner}@{owner_id}/{repo}@{repo_id}:ref:refs/heads/{branch}
+  # Without the IDs, the legacy format repo:{owner}/{repo}:ref:refs/heads/{branch} is used.
+  app_subject = (
+    var.github_owner_id != null && var.github_repo_id != null
+    ? "repo:${var.github_owner}@${var.github_owner_id}/${var.app_repository}@${var.github_repo_id}:ref:refs/heads/${var.app_branch}"
+    : "repo:${var.github_owner}/${var.app_repository}:ref:refs/heads/${var.app_branch}"
+  )
   ecr_repo_arns = [
     for prefix in var.ecr_repository_prefixes :
     "arn:aws:ecr:${data.aws_region.current.name}:${data.aws_caller_identity.current.account_id}:repository/${prefix}/*"
@@ -81,6 +88,7 @@ data "aws_iam_policy_document" "ecr_push" {
     effect = "Allow"
     actions = [
       "ecr:BatchCheckLayerAvailability",
+      "ecr:BatchGetImage",
       "ecr:PutImage",
       "ecr:InitiateLayerUpload",
       "ecr:UploadLayerPart",

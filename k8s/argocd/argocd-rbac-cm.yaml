@@ -1,0 +1,35 @@
+# Argo CD RBAC (PETPLAT-115). Applied with kubectl to the argocd namespace.
+#
+# Roles:
+#   role:admin      full access to applications, clusters, repos, projects, accounts.
+#   role:developer  view all applications and logs; sync only dev applications (*-dev).
+#                   No sync on *-prod, so prod sync is admin-only.
+#
+# policy.default is empty: a user with no role gets no access.
+# Users are not mapped to roles here. Map them with `g, <user-or-group>, role:<name>`
+# once SSO or local accounts exist. SSO is an optional future step.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: argocd-rbac-cm
+  namespace: argocd
+  labels:
+    app.kubernetes.io/name: argocd-rbac-cm
+    app.kubernetes.io/part-of: petclinic
+    app.kubernetes.io/managed-by: kubectl
+data:
+  policy.default: ""
+  policy.csv: |
+    p, role:admin, applications, *, */*, allow
+    p, role:admin, clusters, get, *, allow
+    p, role:admin, repositories, *, *, allow
+    p, role:admin, projects, *, *, allow
+    p, role:admin, accounts, *, *, allow
+    p, role:admin, gpgkeys, *, *, allow
+    p, role:admin, logs, get, */*, allow
+    p, role:admin, exec, create, */*, allow
+
+    p, role:developer, applications, get, */*, allow
+    p, role:developer, applications, sync, default/*-dev, allow
+    p, role:developer, logs, get, */*, allow
+  scopes: '[groups]'
