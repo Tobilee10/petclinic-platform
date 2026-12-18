@@ -62,6 +62,8 @@ spec:
             - name: MANAGEMENT_HEALTH_READINESSSTATE_ENABLED
               value: "true"
             {{- if .Values.database.enabled }}
+            - name: SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE
+              value: {{ .Values.database.hikariMaxPoolSize | quote }}
             - name: SPRING_DATASOURCE_USERNAME
               valueFrom:
                 secretKeyRef:
