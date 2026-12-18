@@ -25,6 +25,8 @@ serviceOverrides: {}     # per-service, per-environment overrides keyed by servi
 database:
   enabled: false         # true for customers, visits, vets
   datasourceUrl: ""      # jdbc:mysql://{rds-endpoint}:3306/petclinic, set per environment
+  # Hikari pool size per pod. RDS max_connections is small on t4g.micro; keep pods x pool within it.
+  hikariMaxPoolSize: 10
 
 openai:
   enabled: false         # true for genai-service only; secret is optional until enabled

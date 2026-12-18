@@ -4,6 +4,7 @@ image:
   registry: "960154456956.dkr.ecr.eu-central-1.amazonaws.com" # set by update-image-tags.yml from the ECR_REGISTRY repository variable
   repositoryPrefix: petclinic-dev
 database:
+  hikariMaxPoolSize: 5
   datasourceUrl: "jdbc:mysql://petclinic-dev-mysql.cdy0ec6sknqa.eu-central-1.rds.amazonaws.com:3306/petclinic"
 replicaCount: 1
 autoscaling:
