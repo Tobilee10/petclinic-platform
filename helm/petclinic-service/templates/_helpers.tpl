@@ -17,5 +17,13 @@ petclinic-{{ required "environment is required (dev or prod)" .Values.environmen
 {{- end -}}
 
 {{- define "petclinic.image" -}}
-{{ required "image.registry is required" .Values.image.registry }}/{{ required "image.repositoryPrefix is required" .Values.image.repositoryPrefix }}/{{ .Values.name }}:{{ required "image.tag is required" .Values.image.tag }}
+{{- $registry := required "image.registry is required (set by CI from the ECR_REGISTRY variable)" .Values.image.registry -}}
+{{- $tag := required "image.tag is required (set by CI)" .Values.image.tag -}}
+{{- if hasPrefix "REPLACE_ME" $registry -}}
+{{- fail (printf "image.registry for %s is still a placeholder (%s); CI must set it" .Values.name $registry) -}}
+{{- end -}}
+{{- if hasPrefix "REPLACE_ME" $tag -}}
+{{- fail (printf "image.tag for %s is still a placeholder (%s); CI must set it" .Values.name $tag) -}}
+{{- end -}}
+{{ $registry }}/{{ required "image.repositoryPrefix is required" .Values.image.repositoryPrefix }}/{{ .Values.name }}:{{ $tag }}
 {{- end -}}
