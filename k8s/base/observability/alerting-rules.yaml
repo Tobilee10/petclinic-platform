@@ -1,0 +1,133 @@
+# Prometheus alert rules (technical-spec.md#alert-rules-prometheus). Namespace: monitoring.
+# The same groups are delivered two ways, generated from one source:
+#   1. PrometheusRule CR (monitoring.coreos.com/v1), as the story requires. Only read when
+#      prometheus-operator runs; the plain Prometheus Deployment ignores it.
+#   2. ConfigMap prometheus-rules (plain rules file), mounted into Prometheus via rule_files.
+#      This is what actually loads the rules today.
+# Keep both in sync. If prometheus-operator is adopted, remove the ConfigMap and its mount in prometheus.yaml.
+# Conditions for the five spec alerts match technical-spec.md exactly (expr, for, severity).
+# Watchdog is an addition for the alert pipeline heartbeat (see alertmanager.yaml).
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: petclinic-alerts
+  namespace: monitoring
+  labels:
+    app.kubernetes.io/name: prometheus
+    app.kubernetes.io/part-of: petclinic
+    app.kubernetes.io/managed-by: kustomize
+    app.kubernetes.io/component: infrastructure
+spec:
+  groups:
+  - name: petclinic.availability
+    rules:
+    - alert: ServiceDown
+      expr: up == 0
+      for: 1m
+      labels:
+        severity: critical
+      annotations:
+        summary: Target {{ $labels.job }} ({{ $labels.instance }}) is down
+    - alert: HighErrorRate
+      expr: rate(http_server_requests_seconds_count{status=~"5.."}[5m]) / rate(http_server_requests_seconds_count[5m]) > 0.05
+      for: 5m
+      labels:
+        severity: warning
+      annotations:
+        summary: 5xx ratio above 5% on {{ $labels.job }}
+    - alert: HighLatency
+      expr: histogram_quantile(0.95, rate(http_server_requests_seconds_bucket[5m])) > 0.5
+      for: 5m
+      labels:
+        severity: warning
+      annotations:
+        summary: p95 latency above 500ms on {{ $labels.job }}
+  - name: petclinic.kubernetes
+    rules:
+    - alert: PodRestartLoop
+      expr: increase(kube_pod_container_status_restarts_total[15m]) > 3
+      for: 0m
+      labels:
+        severity: critical
+      annotations:
+        summary: Container {{ $labels.container }} in {{ $labels.namespace }}/{{ $labels.pod }} restarted more than 3 times in 15m
+    - alert: HighMemoryUsage
+      expr: container_memory_working_set_bytes / container_spec_memory_limit_bytes > 0.8
+      for: 5m
+      labels:
+        severity: warning
+      annotations:
+        summary: Memory above 80% of limit for {{ $labels.namespace }}/{{ $labels.pod }}
+  - name: petclinic.meta
+    rules:
+    - alert: Watchdog
+      expr: vector(1)
+      for: 0m
+      labels:
+        severity: none
+      annotations:
+        summary: 'Heartbeat: alerting pipeline is working end to end'
+---
+# Plain Prometheus rules file with the same groups as the PrometheusRule above (see header).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: prometheus-rules
+  namespace: monitoring
+  labels:
+    app.kubernetes.io/name: prometheus
+    app.kubernetes.io/part-of: petclinic
+    app.kubernetes.io/managed-by: kustomize
+    app.kubernetes.io/component: infrastructure
+data:
+  petclinic-rules.yml: |
+    groups:
+    - name: petclinic.availability
+      rules:
+      - alert: ServiceDown
+        expr: up == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: Target {{ $labels.job }} ({{ $labels.instance }}) is down
+      - alert: HighErrorRate
+        expr: rate(http_server_requests_seconds_count{status=~"5.."}[5m]) / rate(http_server_requests_seconds_count[5m]) > 0.05
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: 5xx ratio above 5% on {{ $labels.job }}
+      - alert: HighLatency
+        expr: histogram_quantile(0.95, rate(http_server_requests_seconds_bucket[5m])) > 0.5
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: p95 latency above 500ms on {{ $labels.job }}
+    - name: petclinic.kubernetes
+      rules:
+      - alert: PodRestartLoop
+        expr: increase(kube_pod_container_status_restarts_total[15m]) > 3
+        for: 0m
+        labels:
+          severity: critical
+        annotations:
+          summary: Container {{ $labels.container }} in {{ $labels.namespace }}/{{ $labels.pod }} restarted more than 3 times in 15m
+      - alert: HighMemoryUsage
+        expr: container_memory_working_set_bytes / container_spec_memory_limit_bytes > 0.8
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: Memory above 80% of limit for {{ $labels.namespace }}/{{ $labels.pod }}
+    - name: petclinic.meta
+      rules:
+      - alert: Watchdog
+        expr: vector(1)
+        for: 0m
+        labels:
+          severity: none
+        annotations:
+          summary: 'Heartbeat: alerting pipeline is working end to end'

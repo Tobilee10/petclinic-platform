@@ -1,0 +1,69 @@
+# Prod overlay for observability: Prometheus retention 15d and 50Gi PVC; Loki retention 720h (30d) and 50Gi PVC;
+# scrape targets point at petclinic-prod. Settings: technical-spec.md#observability.
+# Apply (manual sync per CLAUDE.md): kubectl apply -k k8s/overlays/prod/observability
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../../base/observability
+patches:
+  - target:
+      kind: ConfigMap
+      name: prometheus-config
+    patch: |-
+      apiVersion: v1
+      kind: ConfigMap
+      metadata:
+        name: prometheus-config
+      data:
+        prometheus.yml: "global:\n  scrape_interval: 15s\n  evaluation_interval: 15s\nalerting:\n  alertmanagers:\n    - static_configs:\n        - targets: [\"alertmanager.monitoring:9093\"]\nrule_files:\n  - /etc/prometheus/rules/*.yml\nscrape_configs:\n  - job_name: api-gateway\n    metrics_path: /actuator/prometheus\n    static_configs:\n      - targets: [\"api-gateway.petclinic-prod:8080\"]\n  - job_name: customers-service\n    metrics_path: /actuator/prometheus\n    static_configs:\n      - targets: [\"customers-service.petclinic-prod:8081\"]\n  - job_name: visits-service\n    metrics_path: /actuator/prometheus\n    static_configs:\n      - targets: [\"visits-service.petclinic-prod:8082\"]\n  - job_name: vets-service\n    metrics_path: /actuator/prometheus\n    static_configs:\n      - targets: [\"vets-service.petclinic-prod:8083\"]\n  - job_name: genai-service\n    metrics_path: /actuator/prometheus\n    static_configs:\n      - targets: [\"genai-service.petclinic-prod:8084\"]\n  # Infrastructure jobs (not application services; the 5-application-service rule above is unchanged).\n  - job_name: kube-state-metrics\n    static_configs:\n      - targets: [\"kube-state-metrics.monitoring:8080\"]\n  - job_name: kubelet-cadvisor\n    scheme: https\n    metrics_path: /metrics/cadvisor\n    tls_config:\n      ca_file: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt\n    bearer_token_file: /var/run/secrets/kubernetes.io/serviceaccount/token\n    kubernetes_sd_configs:\n      - role: node\n    relabel_configs:\n      - target_label: __address__\n        replacement: kubernetes.default.svc:443\n      - source_labels: [__meta_kubernetes_node_name]\n        regex: (.+)\n        target_label: __metrics_path__\n        replacement: /api/v1/nodes/${1}/proxy/metrics/cadvisor\n"
+  - target:
+      kind: Deployment
+      name: prometheus
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: prometheus
+      spec:
+        template:
+          spec:
+            containers:
+            - name: prometheus
+              args:
+              - --config.file=/etc/prometheus/prometheus.yml
+              - --storage.tsdb.path=/prometheus
+              - --storage.tsdb.retention.time=15d
+  - target:
+      kind: PersistentVolumeClaim
+      name: prometheus-data
+    patch: |-
+      apiVersion: v1
+      kind: PersistentVolumeClaim
+      metadata:
+        name: prometheus-data
+      spec:
+        resources:
+          requests:
+            storage: 50Gi
+  - target:
+      kind: ConfigMap
+      name: loki-config
+    patch: |-
+      apiVersion: v1
+      kind: ConfigMap
+      metadata:
+        name: loki-config
+      data:
+        loki.yaml: "auth_enabled: false\nserver:\n  http_listen_port: 3100\ncommon:\n  path_prefix: /loki\n  storage:\n    filesystem:\n      chunks_directory: /loki/chunks\n      rules_directory: /loki/rules\n  replication_factor: 1\n  ring:\n    kvstore:\n      store: inmemory\nschema_config:\n  configs:\n    - from: \"2024-04-01\"\n      store: tsdb\n      object_store: filesystem\n      schema: v13\n      index:\n        prefix: index_\n        period: 24h\nlimits_config:\n  retention_period: 720h   # dev 7d; prod 720h (30d)\ncompactor:\n  working_directory: /loki/compactor\n  retention_enabled: true\n  delete_request_store: filesystem\nruler:\n  storage:\n    type: local\n    local:\n      directory: /loki/rules\n  alertmanager_url: http://alertmanager.monitoring:9093\n  enable_alertmanager_v2: true\n"
+  - target:
+      kind: PersistentVolumeClaim
+      name: loki-data
+    patch: |-
+      apiVersion: v1
+      kind: PersistentVolumeClaim
+      metadata:
+        name: loki-data
+      spec:
+        resources:
+          requests:
+            storage: 50Gi

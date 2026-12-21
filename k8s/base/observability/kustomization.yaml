@@ -1,0 +1,14 @@
+# Observability base (technical-spec.md#observability). Apply through an overlay:
+#   kubectl apply -k k8s/overlays/{dev,prod}/observability
+# namespaces.yaml is NOT included: apply it first with kubectl apply -f k8s/base/observability/namespaces.yaml
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - prometheus.yaml
+  - alerting-rules.yaml
+  - alertmanager.yaml
+  - grafana.yaml
+  - loki.yaml
+  - fluentbit.yaml
+  - zipkin.yaml
+  - kube-state-metrics.yaml

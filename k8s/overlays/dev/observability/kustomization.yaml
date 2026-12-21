@@ -1,0 +1,6 @@
+# Dev overlay for observability (retention 7d / Loki 168h, PVCs 10Gi, targets petclinic-dev). Values are the base values.
+# Apply: kubectl apply -k k8s/overlays/dev/observability   (ArgoCD auto-sync per CLAUDE.md)
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../../base/observability

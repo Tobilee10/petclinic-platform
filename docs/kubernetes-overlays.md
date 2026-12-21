@@ -21,6 +21,7 @@ k8s/base/namespaces.yaml                 petclinic-dev and petclinic-prod (PSA: 
 k8s/base/<service>/                      serviceaccount, configmap, deployment, service (+ kustomization.yaml)
 k8s/overlays/{dev,prod}/apps/            namespace, image, replica, datasource and HPA settings (prod only)
 k8s/overlays/{dev,prod}/external-secrets/ ClusterSecretStore and ExternalSecrets (see secrets-management.md)
+k8s/overlays/{dev,prod}/observability/ kustomize overlay for the monitoring stack (ADR-0012 for the FluentBit exception)
 ```
 
 Base files are environment-agnostic and must be applied through an overlay, not directly.

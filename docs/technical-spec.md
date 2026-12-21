@@ -1547,3 +1547,4 @@ Architecture Decision Records are stored in `docs/adr/`.
 | ADR-0009 | Karpenter over Cluster Autoscaler | Accepted | Faster node provisioning, better Spot diversification, EC2 Fleet API. Industry trend replacing CAS. Trade-off: more complex IAM setup. |
 | ADR-0010 | ECR Private (production-correct pattern) | Accepted | Private ECR teaches the production pattern: IAM-controlled access, lifecycle policies, scan-on-push, tag immutability. Cost: ~$1/month — negligible. |
 | ADR-0011 | Secrets Manager for secrets storage | Accepted | Industry-standard secrets management ($0.40/secret/month, ~$1.20 total). Built-in rotation capability, fine-grained IAM. Teaches students the production-grade approach. |
+| ADR-0012 | Privileged PSA on `monitoring` for FluentBit | Accepted | FluentBit needs hostPath `/var/log`; `monitoring` is `privileged` (warn `restricted`). Other monitoring pods stay non-root. Root is confined to FluentBit. |
