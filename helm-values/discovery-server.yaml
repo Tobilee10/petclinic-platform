@@ -5,7 +5,7 @@ port: 8761
 springProfiles: "docker"
 discoveryServerUrl: ""
 image:
-  tag: 9aa0790 # commit SHA; CI updates this line
+  tag: b4ea4bb # commit SHA; CI updates this line
 initDependencies:
   - name: config-server
     port: 8888
